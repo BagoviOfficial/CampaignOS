@@ -1,0 +1,9 @@
+{
+  "name": "@campaignos/security",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./rbac": "./src/rbac.ts", "./tenant": "./src/tenant.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "devDependencies": { "typescript": "^5.8.3" }
+}
