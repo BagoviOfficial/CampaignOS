@@ -2,39 +2,38 @@
 
 ## Enforcement model
 
-CampaignOS uses defence in depth. Application authorisation and PostgreSQL row-level
-security (RLS) are both required. The TypeScript helpers in @campaignos/security
-provide permission checks and tenant-principal resolution; they are not a
-replacement for route-level authorisation or RLS.
+CampaignOS applies defence in depth: authenticated application authorisation,
+verified active membership and PostgreSQL row-level security (RLS). TypeScript
+RBAC helpers are not a substitute for route-level checks or database policies.
 
-Every organisation-owned query must be scoped to the authenticated organisation.
-The active organisation must be resolved from a verified, active membership, not
-trusted from a client-supplied identifier alone. Missing identity, missing
-membership, suspended membership or malformed tenant identifiers must fail closed.
+The active organisation must be resolved from a verified, active membership.
+Never trust a client-supplied organisation identifier without checking membership.
+Missing identity, missing membership, suspended membership or malformed tenant
+identifiers must fail closed.
 
-## Role boundaries
+## Transaction-scoped tenant context
 
-Organisation roles are Owner, Admin, Campaign Manager, Finance Officer, Content
-Editor, Compliance Officer, Analyst and Read-only.
+Use `withTenantTransaction` from the database package for tenant-scoped SQL.
+It starts a transaction and sets `app.current_organisation_id` with
+transaction-local scope. All tenant queries must execute through the supplied
+transaction client. Do not use session-global tenant state with pooled
+connections.
 
-Platform roles are separate from organisation roles. Platform Support must not
-inherit tenant permissions. Exceptional support access requires an explicit,
-time-bounded, approved and audited workflow before it is implemented.
+## PostgreSQL requirements
 
-## Database requirements before production
-
-1. Enable RLS on every tenant-owned table.
-2. Use a transaction-scoped tenant setting and SET LOCAL inside the same
-   transaction as the tenant query.
-3. Policies must deny access when tenant context is absent.
-4. Do not use session-global tenant state with pooled connections.
-5. Worker jobs must carry a tenant ID and establish tenant context per job.
-6. Add cross-tenant negative tests for reads, writes, updates and deletes.
-7. Keep privileged migration credentials separate from runtime credentials.
+- RLS is enabled and forced on organisations and organisation_members.
+- Policies compare tenant identifiers against the transaction-local setting.
+- A missing setting resolves to NULL and therefore grants no tenant rows.
+- Runtime database credentials must not own tenant tables and must not have
+  BYPASSRLS. Migrations use a separate privileged role.
+- Every future organisation-owned table must receive an RLS policy before
+  application queries are introduced.
+- Worker jobs must verify the tenant-bound job payload and establish context
+  independently for each job.
 
 ## Current milestone boundary
 
-This milestone establishes reusable application-level RBAC and tenant identity
-primitives. It does not claim that PostgreSQL RLS, authentication, membership
-persistence or production tenant isolation are complete. Those are subsequent
-implementation and verification tasks.
+This migration establishes RLS policies for the two existing organisation
+tables. It does not yet implement a production runtime role, membership-backed
+session authentication, all future table policies, automated PostgreSQL
+integration tests or tenant-aware worker execution. Those remain release gates.
