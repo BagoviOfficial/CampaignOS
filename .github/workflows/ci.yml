@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Type-check web application
+        run: pnpm --filter @campaignos/web typecheck
+      - name: Type-check security package
+        run: pnpm --filter @campaignos/security typecheck
+      - name: Type-check database package
+        run: pnpm --filter @campaignos/database typecheck
+      - name: Build web application
+        run: pnpm --filter @campaignos/web build
