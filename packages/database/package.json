@@ -3,12 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { "./schema": "./src/schema/index.ts" },
+  "exports": {
+    "./schema": "./src/schema/index.ts",
+    "./tenant-transaction": "./src/tenant-transaction.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "db:tenant-migrate": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f ./migrations/0002_tenant_rls.sql"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
